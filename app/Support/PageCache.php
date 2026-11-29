@@ -27,7 +27,8 @@ class PageCache
     /** @param \Closure(): string $render */
     public static function remember(string $page, \Closure $render): array
     {
-        $key = 'page.' . $page . '.' . app()->getLocale() . '.v' . self::version() . '.' . self::codeVersion();
+        // the scheme is in the key: a page rendered for an http request must never be served on https (blocked CSS/JS)
+        $key = 'page.' . $page . '.' . app()->getLocale() . '.' . request()->getScheme() . '.v' . self::version() . '.' . self::codeVersion();
         $hit = Cache::has($key);
         $html = $hit ? Cache::get($key) : null;
 

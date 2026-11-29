@@ -19,4 +19,15 @@ class CanonicalHostTest extends TestCase
         $this->get('https://other.example/')->assertOk(); // unrelated hosts (tests, local) are left alone
         $this->postJson('https://markor.uz/offer-request', [])->assertStatus(422); // forms are never redirected
     }
+
+    public function test_http_redirects_to_https_and_links_stay_https(): void
+    {
+        config(['app.url' => 'https://markor.uz']);
+        \Illuminate\Support\Facades\URL::forceScheme('https');
+
+        $this->get('http://markor.uz/faq?lang=ru')->assertStatus(301)->assertRedirect('https://markor.uz/faq?lang=ru');
+        $this->get('http://markor.uz/')->assertStatus(301)->assertRedirect('https://markor.uz/');
+        $this->get('http://other.example/')->assertOk(); // local / other hosts untouched
+        $this->assertStringStartsWith('https://', route('home'));
+    }
 }

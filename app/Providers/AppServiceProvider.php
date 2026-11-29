@@ -38,6 +38,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // https site: every generated link (CSS/JS, routes) is https, even if a request came in over http —
+        // otherwise the cached home page could keep http:// assets that browsers block as mixed content
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
         // route middleware re-checked on every Livewire call (a blocked company can't keep working in an open page)
         \Livewire\Livewire::addPersistentMiddleware([\App\Http\Middleware\CompanyRequired::class]);
 
