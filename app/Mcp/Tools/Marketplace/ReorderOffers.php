@@ -30,6 +30,7 @@ class ReorderOffers extends Tool
         }
         $order = array_values(array_merge($data['ids'], array_diff($current, $data['ids'])));
         DB::transaction(fn () => collect($order)->each(fn ($id, $pos) => Offer::whereKey($id)->update(['sort_order' => $pos])));
+        \App\Support\PageCache::bump(); // query updates fire no model event
         AuditLog::record('mcp.offer.reordered', 'offer_category', $category->id, ['order' => $order]);
 
         return Response::json(['category' => $category->slug, 'order' => $order]);

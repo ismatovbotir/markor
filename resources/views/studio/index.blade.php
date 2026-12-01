@@ -11,7 +11,7 @@
             ['@type' => 'ListItem', 'position' => 1, 'name' => config('app.name'), 'item' => route('home')],
             ['@type' => 'ListItem', 'position' => 2, 'name' => __('nav.studio'), 'item' => route('studio')],
         ],
-    ], ...(($studioFaq = $catalog->flatMap(fn ($c) => $c->isTemplates() ? [] : $c->offers)->flatMap(fn ($o) => $o->localizedFaq())->take(30))->isNotEmpty()
+    ], ...(($studioFaq = $catalog->flatMap(fn ($c) => $c->isTemplates() ? [] : $c->offers->take(\App\Domain\Offers\Models\OfferCategory::SHOWN_ITEMS))->flatMap(fn ($o) => $o->localizedFaq())->take(30))->isNotEmpty()
         ? [['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => $studioFaq->map(fn ($f) => ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]])->values()->all()]]
         : [])],
 ])

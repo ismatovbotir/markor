@@ -15,6 +15,6 @@
                 <a href="{{ $tel }}" class="inline-flex items-center gap-2 px-5 py-3 border border-stone-900 rounded-xl font-semibold hover:bg-stone-900 hover:text-white transition">@svg('heroicon-o-phone', 'w-4 h-4') {{ $phone }}</a>
             @endif
         </div>
-        <div class="mt-10">@include('partials.offer-catalog', ['catalog' => $catalog, 'templatePreviews' => $templatePreviews])</div>
+        <div class="mt-10">@include('partials.offer-catalog', ['catalog' => $catalog, 'templatePreviews' => $templatePreviews, 'full' => $hTag === 'h1'])</div>
     </section>
 @endif

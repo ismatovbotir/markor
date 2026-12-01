@@ -6,8 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class OfferCategory extends Model
 {
-    /** How many items a category shows before the "more items" button. */
-    public const SHOWN_ITEMS = 5;
+    /** How many items a category shows on the home page (one row of 4); /marketplace shows them all. */
+    public const SHOWN_ITEMS = 4;
 
     /** Texts kept per language as {field}_{uz|ru|zh}. */
     public const TRANSLATABLE = ['name', 'description'];

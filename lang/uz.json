@@ -346,9 +346,9 @@
     "offers.category_settings": "Toifa sozlamalari",
     "offers.description": "Tavsif",
     "offers.market_url": "Do'kon havolasi (\"Ko'proq\" tugmasi)",
-    "offers.market_hint": "Har toifada birinchi :n ta mahsulot ko'rsatiladi; qolganlari uchun tashrif buyuruvchilar \"Ko'proq\" tugmasi orqali shu havolaga o'tadi (Uzum, OLX, Telegram do'kon va h.k.).",
+    "offers.market_hint": "Qo'shimcha tashqi do'kon (Uzum, OLX, Telegram do'kon va h.k.): toifa oxirida \"Ko'proq\" kartasi shu havolaga olib boradi.",
     "offers.templates_are_items": "Bu toifadagi mahsulotlar — Shablon dizayneridagi shablonlaringiz: har bir shablon sotiladigan etiketka o'lchami.",
-    "offers.order_hint": "Tartib strelkalar bilan o'zgaradi. Saytda birinchi :n ta faol mahsulot ko'rinadi.",
+    "offers.order_hint": "Tartib strelkalar bilan o'zgaradi. Bosh sahifada har safar :n ta tasodifiy mahsulot ko'rinadi (qidiruv tizimlari uchun — birinchi :n tasi), /marketplace sahifasida — barchasi shu tartibda.",
     "offers.price": "Narx",
     "offers.item_url": "Mahsulot havolasi (ixtiyoriy)",
     "offers.photo": "Rasm (2 MB gacha)",
@@ -1693,5 +1693,8 @@
     "batches.bulk.skipped": "O'tkazib yuborildi: :count (tekshiruv ketmoqda, qaytariladigan summa yo'q yoki avval to'lovni bekor qilish kerak).",
     "import.error.line_invalid": ":line-qator: markirovka kodi emas",
     "import.error.duplicates": "Takroriy kodlar o'tkazib yuborildi: :count (ular tizimda allaqachon bor)",
-    "bot.file_in_progress": "⏳ <b>:file</b> fayli hozir yuklanmoqda. Bitta faylni ikki marta yuborish shart emas."
+    "bot.file_in_progress": "⏳ <b>:file</b> fayli hozir yuklanmoqda. Bitta faylni ikki marta yuborish shart emas.",
+    "offers.all_items": "Barchasi (:count)",
+    "offers.search": "Mahsulot qidirish",
+    "offers.nothing_found": "Hech narsa topilmadi. Boshqa so'z bilan qidiring yoki bizga yozing."
 }

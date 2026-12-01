@@ -92,6 +92,7 @@ class OfferCategoryManager extends Component
         foreach ($order as $pos => $offerId) {
             Offer::whereKey($offerId)->update(['sort_order' => $pos]);
         }
+        \App\Support\PageCache::bump(); // query updates fire no model event
     }
 
     public function delete(int $id): void

@@ -8,7 +8,7 @@
     "src": "node_modules/zxing-wasm/dist/reader/zxing_reader.wasm"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CA7-8fpR.css",
+    "file": "assets/app-QcHv27Ci.css",
     "name": "app",
     "names": [
       "app.css"
@@ -17,7 +17,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-Cy7PEDq-.js",
+    "file": "assets/app-rpfoXtYJ.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -26,7 +26,7 @@
     ]
   },
   "resources/js/pdf-code-reader/decoder.js": {
-    "file": "assets/decoder-Bf_EjHOG.js",
+    "file": "assets/decoder-fVNlQAgx.js",
     "name": "decoder",
     "src": "resources/js/pdf-code-reader/decoder.js",
     "isDynamicEntry": true,

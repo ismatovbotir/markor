@@ -346,9 +346,9 @@
     "offers.category_settings": "类别设置",
     "offers.description": "描述",
     "offers.market_url": "店铺链接（“更多”按钮）",
-    "offers.market_hint": "每个类别显示前 :n 个商品，其余商品访客可通过“更多”按钮跳转到此链接（Uzum、OLX、Telegram 店铺等）。",
+    "offers.market_hint": "额外的外部店铺（Uzum、OLX、Telegram 店铺等）：类别末尾的“更多”卡片会跳转到此链接。",
     "offers.templates_are_items": "此类别的商品就是模板设计器中的模板：每个模板即一种销售的标签尺寸。",
-    "offers.order_hint": "用箭头调整顺序。网站显示前 :n 个启用的商品。",
+    "offers.order_hint": "用箭头调整顺序。首页每次随机显示 :n 个商品（搜索引擎看到前 :n 个），/marketplace 按此顺序显示全部。",
     "offers.price": "价格",
     "offers.item_url": "商品链接（可选）",
     "offers.photo": "图片（最大 2 MB）",
@@ -1693,5 +1693,8 @@
     "batches.bulk.skipped": "已跳过：:count（检查进行中、无可退金额或需先取消扣费）。",
     "import.error.line_invalid": "第 :line 行：不是有效的标识码",
     "import.error.duplicates": "已跳过重复代码：:count（系统中已存在）",
-    "bot.file_in_progress": "⏳ 文件 <b>:file</b> 正在上传中，无需重复发送。"
+    "bot.file_in_progress": "⏳ 文件 <b>:file</b> 正在上传中，无需重复发送。",
+    "offers.all_items": "全部（:count）",
+    "offers.search": "搜索商品",
+    "offers.nothing_found": "未找到结果。请换个关键词，或联系我们。"
 }

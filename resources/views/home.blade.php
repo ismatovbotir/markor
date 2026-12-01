@@ -29,7 +29,7 @@
         ],
     ];
     // one FAQPage for the page: the home questions + questions of the Marketplace items shown on it
-    $itemFaq = $catalog->flatMap(fn ($c) => $c->isTemplates() ? [] : $c->offers)->flatMap(fn ($o) => $o->localizedFaq())->take(30);
+    $itemFaq = $catalog->flatMap(fn ($c) => $c->isTemplates() ? [] : $c->offers->take(\App\Domain\Offers\Models\OfferCategory::SHOWN_ITEMS))->flatMap(fn ($o) => $o->localizedFaq())->take(30);
     $allFaq = $faq->concat($itemFaq);
     if ($allFaq->isNotEmpty()) {
         $jsonLd[] = [

@@ -849,6 +849,22 @@ window.labelStudio = (config) => {
 
 // Order request for an offer item / label size. Like every client modal, it stays at least
 // PROMO_MIN_MS on screen while sending, with one of our products shown in it.
+// Marketplace block on cached pages: the server rendered the first cards; swap in a random set from the category's pool
+// (ready card HTML in <script type="application/json" x-ref="pool">). Alpine initialises the inserted cards itself.
+window.offerShuffle = (count) => ({
+    init() {
+        let pool;
+        try { pool = JSON.parse(this.$refs.pool.textContent); } catch { return; }
+        if (!Array.isArray(pool) || pool.length <= count) return;
+        for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        this.$el.querySelectorAll(':scope > article').forEach((a) => a.remove());
+        this.$el.insertAdjacentHTML('beforeend', pool.slice(0, count).join(''));
+    },
+});
+
 window.orderModal = (config) => ({
     visible: false,
     state: 'form', // form | sending | done
