@@ -1681,5 +1681,14 @@
     "telegram.code_stopped": "Kod yangilanishi to'xtatildi. Kerak bo'lsa, yangi kod oling.",
     "telegram.new_code": "Yangi kod",
     "bot.enter_cabinet_code": "Bu raqam bilan akkaunt topilmadi. Saytdagi kabinetni oching: Profil → Telegram bot → Ulash va ekrandagi 6 xonali kodni shu yerga yozing.",
-    "bot.wrong_code_linked": "Kod noto'g'ri yoki eskirgan."
+    "bot.wrong_code_linked": "Kod noto'g'ri yoki eskirgan.",
+    "batches.bulk.select_page": "Sahifadagi hammasini tanlash",
+    "batches.bulk.select_one": ":file partiyasini tanlash",
+    "batches.bulk.selected": "tanlandi: :count",
+    "batches.bulk.clear": "Tanlovni bekor qilish",
+    "batches.bulk.cancel_text": "Har bir tanlangan partiya bo'yicha to'lov kompaniya balansiga qaytadi. Qaytariladigan summasi yo'q partiyalar o'tkazib yuboriladi. Har bir mijozga shu sabab bilan Telegram xabar boradi.",
+    "batches.bulk.delete_text": "Tanlangan partiyalar barcha kodlari bilan butunlay o'chiriladi. Chop etilganlari — pul qaytarilmaydi. To'lovi hali bekor qilinmagan chop etilmagan partiyalar o'tkazib yuboriladi: avval to'lovni bekor qiling. Har bir mijozga shu sabab bilan Telegram xabar boradi.",
+    "batches.bulk.cancelled_done": "To'lov bekor qilingan partiyalar: :done.",
+    "batches.bulk.deleted_done": "O'chirilgan partiyalar: :done.",
+    "batches.bulk.skipped": "O'tkazib yuborildi: :count (tekshiruv ketmoqda, qaytariladigan summa yo'q yoki avval to'lovni bekor qilish kerak)."
 }

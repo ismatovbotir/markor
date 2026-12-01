@@ -17,13 +17,33 @@
         </select>
     </x-admin.toolbar>
 
-    <x-admin.list :head="[__('batches.col.batch'), __('common.status'), __('batches.col.money'), __('batches.col.date'), __('admin.list.actions')]" wide class="mt-4">
+    {{-- bulk actions on the ticked batches (kept across pages) --}}
+    <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+        <label class="inline-flex items-center gap-2 text-stone-700 cursor-pointer">
+            <input type="checkbox" wire:click="togglePage" @checked($pageAllSelected) @disabled($batches->isEmpty())
+                   class="admin-focus rounded border-stone-400 text-amber-700" aria-label="{{ __('batches.bulk.select_page') }}">
+            {{ __('batches.bulk.select_page') }}
+        </label>
+        @if(count($selected))
+            <span class="text-stone-600">· {{ __('batches.bulk.selected', ['count' => count($selected)]) }}</span>
+            <x-admin.button size="sm" variant="ghost" wire:click="clearSelection">{{ __('batches.bulk.clear') }}</x-admin.button>
+            <span class="flex-1"></span>
+            <x-admin.button size="sm" icon="receipt-refund" wire:click="openBulk('bulk_cancel')">{{ __('batches.cancel_charge') }} ({{ count($selected) }})</x-admin.button>
+            <x-admin.button size="sm" variant="danger" icon="trash" wire:click="openBulk('bulk_delete')">{{ __('common.delete') }} ({{ count($selected) }})</x-admin.button>
+        @endif
+    </div>
+
+    <x-admin.list :head="[__('batches.col.batch'), __('common.status'), __('batches.col.money'), __('batches.col.date'), __('admin.list.actions')]" wide class="mt-2">
         @forelse($batches as $b)
             @php
                 $printed = BatchAdminService::isPrinted($b);
                 $refundable = BatchAdminService::refundable($b);
             @endphp
             <x-admin.list-row wire:key="batch-{{ $b->id }}">
+                <x-slot:thumb>
+                    <input type="checkbox" wire:model.live="selected" value="{{ $b->id }}"
+                           class="admin-focus rounded border-stone-400 text-amber-700" aria-label="{{ __('batches.bulk.select_one', ['file' => $b->original_filename]) }}">
+                </x-slot:thumb>
                 <span class="font-mono text-[13px]">{{ $b->original_filename }}</span>
                 <x-slot:meta>
                     <a href="{{ route('admin.companies.show', $b->company_id) }}" class="hover:text-amber-800 underline-offset-2 hover:underline">{{ $b->company?->name ?? '—' }}</a>
@@ -84,6 +104,27 @@
                     <x-admin.button type="button" wire:click="close">{{ __('common.cancel') }}</x-admin.button>
                     <x-admin.button type="submit" :variant="$action === 'cancel' ? 'primary' : 'danger'" wire:loading.attr="disabled" wire:target="confirm">
                         {{ $action === 'cancel' ? __('batches.cancel_charge') : __('batches.delete_confirm') }}
+                    </x-admin.button>
+                </div>
+            </form>
+        </div>
+    @endif
+
+    {{-- bulk cancel / delete: one reason for every ticked batch; batches the rules do not allow are skipped --}}
+    @if(in_array($action, ['bulk_cancel', 'bulk_delete'], true))
+        <div class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-stone-900/50 sm:p-4" x-data x-on:keydown.escape.window="$wire.close()">
+            <form wire:submit="confirmBulk" role="alertdialog" aria-modal="true" aria-labelledby="batch-bulk-title" class="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-xl shadow-xl p-5 space-y-3">
+                <h2 id="batch-bulk-title" class="font-semibold text-stone-900">
+                    {{ $action === 'bulk_cancel' ? __('batches.cancel_title') : __('batches.delete_title') }} · {{ __('batches.bulk.selected', ['count' => count($selected)]) }}
+                </h2>
+                <p class="text-sm text-stone-600">{{ $action === 'bulk_cancel' ? __('batches.bulk.cancel_text') : __('batches.bulk.delete_text') }}</p>
+                <label class="block text-sm font-medium text-stone-700" for="batch-bulk-reason">{{ __('batches.reason') }}</label>
+                <textarea id="batch-bulk-reason" wire:model="reason" rows="3" class="admin-input" placeholder="{{ __('batches.reason_placeholder') }}" autofocus></textarea>
+                @error('reason')<p class="text-xs text-rose-700">{{ $message }}</p>@enderror
+                <div class="flex justify-end gap-2 pt-1">
+                    <x-admin.button type="button" wire:click="close">{{ __('common.cancel') }}</x-admin.button>
+                    <x-admin.button type="submit" :variant="$action === 'bulk_cancel' ? 'primary' : 'danger'" wire:loading.attr="disabled" wire:target="confirmBulk">
+                        {{ $action === 'bulk_cancel' ? __('batches.cancel_charge') : __('batches.delete_confirm') }}
                     </x-admin.button>
                 </div>
             </form>

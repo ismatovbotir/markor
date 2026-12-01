@@ -48,11 +48,11 @@ class AdminBatchTest extends TestCase
         return $batch;
     }
 
-    private function upload(): ImportBatch
+    private function upload(string $name = 'pul.csv'): ImportBatch
     {
         $path = tempnam(sys_get_temp_dir(), 'csv');
         file_put_contents($path, implode("\n", $this->lines));
-        $batch = app(ImportBatchService::class)->createFromUpload(new UploadedFile($path, 'pul.csv', 'text/csv', null, true));
+        $batch = app(ImportBatchService::class)->createFromUpload(new UploadedFile($path, $name, 'text/csv', null, true));
         $this->processBatches();
 
         return $batch->fresh();
@@ -110,6 +110,36 @@ class AdminBatchTest extends TestCase
         $entry = \App\Domain\Billing\BalanceEntry::where('company_id', $company->id)->where('type', 'charge')->latest('id')->first();
         $this->assertNotNull($entry, 'the charge stays in the ledger');
         $this->assertStringContainsString('pul.csv', (string) $entry->note);
+    }
+
+    public function test_bulk_delete_removes_ticked_batches_and_skips_unprinted_ones_with_a_standing_charge(): void
+    {
+        $printed = $this->paidBatch();
+        MarkingCode::withoutGlobalScope('owner')->where('import_batch_id', $printed->id)->limit(1)->update(['status' => 'printed', 'printed_at' => now()]);
+        foreach ($this->lines as $i => $line) {
+            $this->lines[$i] = substr($line, 0, 18) . substr(bin2hex(random_bytes(10)), 0, 20) . substr($line, 38);   // new serials
+        }
+        $unprinted = $this->upload('ikki.csv');
+        $this->assertNotNull($unprinted->charged_at);
+        $balance = (float) $printed->company->fresh()->balance;
+        $this->actingAs(User::where('role', 'admin')->first());
+
+        Livewire::test(BatchIndex::class)
+            ->call('togglePage')->assertSet('selected', fn ($s) => count($s) === 2)
+            ->call('openBulk', 'bulk_delete')->set('reason', '')->call('confirmBulk')->assertHasErrors('reason')
+            ->set('reason', 'xato fayllar')->call('confirmBulk')->assertHasNoErrors()->assertSet('selected', []);
+
+        $this->assertNull(ImportBatch::withoutGlobalScope('owner')->find($printed->id), 'printed batch is deleted');
+        $this->assertNotNull(ImportBatch::withoutGlobalScope('owner')->find($unprinted->id), 'unprinted batch with a charge is skipped');
+        $this->assertEqualsWithDelta($balance, (float) $printed->company->fresh()->balance, 0.01);
+
+        // bulk cancel, then bulk delete: the unprinted one goes too, its money back
+        Livewire::test(BatchIndex::class)->set('selected', [(string) $unprinted->id])
+            ->call('openBulk', 'bulk_cancel')->set('reason', 'xato')->call('confirmBulk')->assertHasNoErrors()
+            ->set('selected', [(string) $unprinted->id])
+            ->call('openBulk', 'bulk_delete')->set('reason', 'xato')->call('confirmBulk')->assertHasNoErrors();
+        $this->assertNull(ImportBatch::withoutGlobalScope('owner')->find($unprinted->id));
+        $this->assertEqualsWithDelta($balance + $unprinted->amount, (float) $printed->company->fresh()->balance, 0.01);
     }
 
     public function test_cancel_also_returns_asl_belgisi_check_charges_and_waits_for_a_running_check(): void

@@ -1681,5 +1681,14 @@
     "telegram.code_stopped": "验证码已停止更新。如需要，请获取新验证码。",
     "telegram.new_code": "新验证码",
     "bot.enter_cabinet_code": "未找到使用此号码的账户。请在网站打开个人中心：个人资料 → Telegram 机器人 → 连接，并在此输入屏幕上的 6 位验证码。",
-    "bot.wrong_code_linked": "验证码错误或已过期。"
+    "bot.wrong_code_linked": "验证码错误或已过期。",
+    "batches.bulk.select_page": "选择本页全部",
+    "batches.bulk.select_one": "选择批次 :file",
+    "batches.bulk.selected": "已选择：:count",
+    "batches.bulk.clear": "取消选择",
+    "batches.bulk.cancel_text": "每个所选批次的扣费将退回公司余额。没有可退金额的批次将被跳过。每位客户都会收到附带此原因的 Telegram 消息。",
+    "batches.bulk.delete_text": "所选批次及其全部代码将被永久删除。已打印的批次不退款。尚未取消扣费的未打印批次将被跳过：请先取消扣费。每位客户都会收到附带此原因的 Telegram 消息。",
+    "batches.bulk.cancelled_done": "已取消扣费的批次：:done。",
+    "batches.bulk.deleted_done": "已删除批次：:done。",
+    "batches.bulk.skipped": "已跳过：:count（检查进行中、无可退金额或需先取消扣费）。"
 }
