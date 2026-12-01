@@ -142,6 +142,38 @@ class AdminBatchTest extends TestCase
         $this->assertEqualsWithDelta($balance + $unprinted->amount, (float) $printed->company->fresh()->balance, 0.01);
     }
 
+    public function test_codes_of_a_failed_import_can_be_uploaded_again(): void
+    {
+        $batch = $this->paidBatch();
+        $owner = User::where('email', 'o@t.uz')->first();
+        $this->assertSame(3, MarkingCode::withoutGlobalScope('owner')->where('import_batch_id', $batch->id)->count());
+
+        // the worker dies after the codes went in: they must be gone for good, not soft-deleted
+        (new \App\Jobs\ProcessImportBatchJob($batch))->failed(new \RuntimeException('worker died'));
+        $this->assertSame('failed', $batch->fresh()->status);
+        $this->assertSame(0, MarkingCode::withoutGlobalScope('owner')->withTrashed()->where('import_batch_id', $batch->id)->count());
+
+        $this->actingAs($owner);
+        $again = $this->upload('qayta.csv');
+        $this->assertSame(3, $again->processed_rows, 'codes of a failed batch are not skipped as duplicates');
+        $this->assertSame(0, $again->failed_rows);
+    }
+
+    public function test_duplicate_codes_are_skipped_with_a_message_in_the_uploaders_language(): void
+    {
+        $batch = $this->paidBatch();
+        $owner = User::where('email', 'o@t.uz')->first();
+        $owner->update(['locale' => 'ru']);
+        $this->lines[] = substr($this->lines[0], 0, 18) . substr(bin2hex(random_bytes(10)), 0, 20) . substr($this->lines[0], 38);   // 1 new + 3 old
+
+        $this->actingAs($owner);
+        $again = $this->upload('takror.csv');
+        $this->assertSame(1, $again->processed_rows);
+        $this->assertSame(3, $again->failed_rows);
+        $this->assertSame(__('import.error.duplicates', ['count' => 3], 'ru'), $again->error_log[0]);
+        $this->assertStringContainsString('3', $again->error_log[0]);
+    }
+
     public function test_cancel_also_returns_asl_belgisi_check_charges_and_waits_for_a_running_check(): void
     {
         $batch = $this->paidBatch();

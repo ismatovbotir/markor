@@ -1690,5 +1690,7 @@
     "batches.bulk.delete_text": "Tanlangan partiyalar barcha kodlari bilan butunlay o'chiriladi. Chop etilganlari — pul qaytarilmaydi. To'lovi hali bekor qilinmagan chop etilmagan partiyalar o'tkazib yuboriladi: avval to'lovni bekor qiling. Har bir mijozga shu sabab bilan Telegram xabar boradi.",
     "batches.bulk.cancelled_done": "To'lov bekor qilingan partiyalar: :done.",
     "batches.bulk.deleted_done": "O'chirilgan partiyalar: :done.",
-    "batches.bulk.skipped": "O'tkazib yuborildi: :count (tekshiruv ketmoqda, qaytariladigan summa yo'q yoki avval to'lovni bekor qilish kerak)."
+    "batches.bulk.skipped": "O'tkazib yuborildi: :count (tekshiruv ketmoqda, qaytariladigan summa yo'q yoki avval to'lovni bekor qilish kerak).",
+    "import.error.line_invalid": ":line-qator: markirovka kodi emas",
+    "import.error.duplicates": "Takroriy kodlar o'tkazib yuborildi: :count (ular tizimda allaqachon bor)"
 }

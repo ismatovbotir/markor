@@ -68,7 +68,7 @@ class ProcessImportBatchJob implements ShouldQueue
                     }
                     $invalid++;
                     if (count($errors) < 100) {
-                        $errors[] = "Line {$line}: not a valid marking code";
+                        $errors[] = __('import.error.line_invalid', ['line' => $line], $this->locale());
                     }
                     continue;
                 }
@@ -103,7 +103,7 @@ class ProcessImportBatchJob implements ShouldQueue
 
             $duplicates = $total - $inserted;
             if ($duplicates > 0) {
-                array_unshift($errors, "{$duplicates} duplicate code(s) skipped (already in the system)");
+                array_unshift($errors, __('import.error.duplicates', ['count' => $duplicates], $this->locale()));
             }
 
             // Billing: what this batch costs, fixed at load time. In the free period only the first codes
@@ -145,14 +145,23 @@ class ProcessImportBatchJob implements ShouldQueue
         if ($e) {
             report($e); // the real error goes to the log, the client sees a plain message
         }
-        // codes inserted before the failure would be unprintable and block a re-upload: remove them
-        \App\Domain\Marking\Models\MarkingCode::withoutGlobalScope('owner')->where('import_batch_id', $this->batch->id)->delete();
+        // codes inserted before the failure would be unprintable and block a re-upload: remove them for good
+        // (a soft-deleted row still holds the unique `code`, so the next upload would skip them as duplicates)
+        \App\Domain\Marking\Models\MarkingCode::withoutGlobalScope('owner')->withTrashed()->where('import_batch_id', $this->batch->id)->forceDelete();
         $this->batch->update([
             'status'       => 'failed',
-            'error_log'    => [__('import.failed_generic')],
+            'error_log'    => [__('import.failed_generic', [], $this->locale())],
             'processed_at' => now(),
         ]);
     }
+
+    /** error_log is stored as text, so it is written in the uploader's language (the queue has no request locale). */
+    private function locale(): string
+    {
+        return $this->locale ??= (\App\Models\User::find($this->batch->uploaded_by)?->locale ?: config('app.locale'));
+    }
+
+    private ?string $locale = null;
 
     private function path(): string
     {

@@ -1690,5 +1690,7 @@
     "batches.bulk.delete_text": "所选批次及其全部代码将被永久删除。已打印的批次不退款。尚未取消扣费的未打印批次将被跳过：请先取消扣费。每位客户都会收到附带此原因的 Telegram 消息。",
     "batches.bulk.cancelled_done": "已取消扣费的批次：:done。",
     "batches.bulk.deleted_done": "已删除批次：:done。",
-    "batches.bulk.skipped": "已跳过：:count（检查进行中、无可退金额或需先取消扣费）。"
+    "batches.bulk.skipped": "已跳过：:count（检查进行中、无可退金额或需先取消扣费）。",
+    "import.error.line_invalid": "第 :line 行：不是有效的标识码",
+    "import.error.duplicates": "已跳过重复代码：:count（系统中已存在）"
 }
