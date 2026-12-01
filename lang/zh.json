@@ -1692,5 +1692,6 @@
     "batches.bulk.deleted_done": "已删除批次：:done。",
     "batches.bulk.skipped": "已跳过：:count（检查进行中、无可退金额或需先取消扣费）。",
     "import.error.line_invalid": "第 :line 行：不是有效的标识码",
-    "import.error.duplicates": "已跳过重复代码：:count（系统中已存在）"
+    "import.error.duplicates": "已跳过重复代码：:count（系统中已存在）",
+    "bot.file_in_progress": "⏳ 文件 <b>:file</b> 正在上传中，无需重复发送。"
 }

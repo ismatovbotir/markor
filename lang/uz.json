@@ -1692,5 +1692,6 @@
     "batches.bulk.deleted_done": "O'chirilgan partiyalar: :done.",
     "batches.bulk.skipped": "O'tkazib yuborildi: :count (tekshiruv ketmoqda, qaytariladigan summa yo'q yoki avval to'lovni bekor qilish kerak).",
     "import.error.line_invalid": ":line-qator: markirovka kodi emas",
-    "import.error.duplicates": "Takroriy kodlar o'tkazib yuborildi: :count (ular tizimda allaqachon bor)"
+    "import.error.duplicates": "Takroriy kodlar o'tkazib yuborildi: :count (ular tizimda allaqachon bor)",
+    "bot.file_in_progress": "⏳ <b>:file</b> fayli hozir yuklanmoqda. Bitta faylni ikki marta yuborish shart emas."
 }

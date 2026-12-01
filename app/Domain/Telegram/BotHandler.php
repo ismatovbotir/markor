@@ -168,22 +168,33 @@ class BotHandler
             return;
         }
 
-        if ($duplicate = ImportBatch::loadedWithName($user->company_id, $name)) {
-            $this->say($chatId, $user, 'bot.duplicate_file', ['file' => e($duplicate->original_filename), 'date' => $duplicate->created_at->format('d.m.Y H:i'), 'id' => $duplicate->id]);
+        // the same file sent twice at once (two webhook requests in parallel) must not pass the name check twice:
+        // the check and the batch creation run under a lock per company + file name
+        $lock = Cache::lock(ImportBatch::nameLockKey($user->company_id, $name), 120);
+        if (!$lock->get()) {
+            $this->say($chatId, $user, 'bot.file_in_progress', ['file' => e($name)]);
             return;
         }
+        try {
+            if ($duplicate = ImportBatch::loadedWithName($user->company_id, $name)) {
+                $this->say($chatId, $user, 'bot.duplicate_file', ['file' => e($duplicate->original_filename), 'date' => $duplicate->created_at->format('d.m.Y H:i'), 'id' => $duplicate->id]);
+                return;
+            }
 
-        $contents = $this->api->download($document['file_id']);
-        if ($contents === null) {
-            $this->say($chatId, $user, 'bot.download_failed');
-            return;
-        }
-        if (!\App\Rules\PlainTextFile::isText(substr($contents, 0, 8192))) {
-            $this->say($chatId, $user, 'bot.not_text');
-            return;
-        }
+            $contents = $this->api->download($document['file_id']);
+            if ($contents === null) {
+                $this->say($chatId, $user, 'bot.download_failed');
+                return;
+            }
+            if (!\App\Rules\PlainTextFile::isText(substr($contents, 0, 8192))) {
+                $this->say($chatId, $user, 'bot.not_text');
+                return;
+            }
 
-        $batch = $this->batches->createFromContents($user->id, $name, $contents);
+            $batch = $this->batches->createFromContents($user->id, $name, $contents);
+        } finally {
+            $lock->release();
+        }
         $this->say($chatId, $user, 'bot.queued', ['file' => e($name), 'id' => $batch->id]);
     }
 

@@ -102,6 +102,25 @@ class TelegramBotTest extends TestCase
         $this->assertStringContainsString('#' . ImportBatch::withoutGlobalScope('owner')->value('id'), $this->lastText());
     }
 
+    public function test_same_file_name_sent_twice_at_once_loads_only_once(): void
+    {
+        $user = $this->client();
+        $user->update(['telegram_chat_id' => '555']);
+
+        // the first webhook request is still between its name check and the batch creation
+        $lock = \Illuminate\Support\Facades\Cache::lock(ImportBatch::nameLockKey($user->company_id, 'Partiya.csv'), 120);
+        $this->assertTrue($lock->get());
+        $this->update(['document' => ['file_id' => 'F2', 'file_name' => 'partiya.csv', 'file_size' => 200]]);
+        $this->assertSame(0, ImportBatch::withoutGlobalScope('owner')->count(), 'the parallel copy is not loaded');
+        $this->assertStringContainsString('partiya.csv', $this->lastText());
+        $lock->release();
+
+        // the lock is released after each file: the next upload goes through
+        $this->update(['document' => ['file_id' => 'F1', 'file_name' => 'partiya.csv', 'file_size' => 200]]);
+        $this->assertSame(1, ImportBatch::withoutGlobalScope('owner')->count());
+        $this->assertTrue(\Illuminate\Support\Facades\Cache::lock(ImportBatch::nameLockKey($user->company_id, 'partiya.csv'), 1)->get(), 'lock released');
+    }
+
     // ---------- linking: Start → number → (profile phone: linked) / (else: 6-digit cabinet code) ----------
 
     public function test_start_asks_for_the_number_and_the_own_profile_phone_links_at_once(): void

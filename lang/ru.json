@@ -1692,5 +1692,6 @@
     "batches.bulk.deleted_done": "Удалено партий: :done.",
     "batches.bulk.skipped": "Пропущено: :count (проверка идёт, нечего возвращать или сначала нужно отменить списание).",
     "import.error.line_invalid": "Строка :line: это не код маркировки",
-    "import.error.duplicates": "Пропущено повторных кодов: :count (они уже есть в системе)"
+    "import.error.duplicates": "Пропущено повторных кодов: :count (они уже есть в системе)",
+    "bot.file_in_progress": "⏳ Файл <b>:file</b> уже загружается. Повторно отправлять его не нужно."
 }

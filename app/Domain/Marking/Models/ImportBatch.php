@@ -48,6 +48,12 @@ class ImportBatch extends Model
             ->whereRaw('lower(original_filename) = ?', [$name])->latest('id')->first();
     }
 
+    /** Cache-lock key for "check the name, then create the batch" — same normalisation as loadedWithName(). */
+    public static function nameLockKey(?int $companyId, string $name): string
+    {
+        return 'batch-name:' . (int) $companyId . ':' . sha1(mb_strtolower(trim(basename(str_replace('\\', '/', $name)))));
+    }
+
     /** The warning shown when a file was already loaded. */
     public function duplicateMessage(?string $locale = null): string
     {
