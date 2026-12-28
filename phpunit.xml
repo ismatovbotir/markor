@@ -40,5 +40,11 @@
         <env name="TELEGRAM_ARCHIVE_CHAT" value=""/>
         <env name="COMPANY_LOOKUP_AUTHORIZATION" value=""/>
         <env name="ANTHROPIC_API_KEY" value=""/>
+        <env name="GOOGLE_ANALYTICS_ID" value=""/>
+        <env name="YANDEX_METRICA_ID" value=""/>
+        <env name="GOOGLE_SITE_VERIFICATION" value=""/>
+        <env name="YANDEX_VERIFICATION" value=""/>
+        <env name="BING_SITE_VERIFICATION" value=""/>
+        <env name="BAIDU_SITE_VERIFICATION" value=""/>
     </php>
 </phpunit>

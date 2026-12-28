@@ -491,7 +491,7 @@ class AdminContentFormsTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/data-i18n="[a-z]+"[^>]*maxlength|maxlength[^>]*data-i18n=/', $html);
         // the default text is the placeholder and counts as the shown text
         $this->assertStringContainsString('data-default="' . e(__('seo.home.title', [], 'ru')) . '"', $html);
-        foreach (['codes.google', 'codes.metrika', 'noindex', 'robotsExtra', 'aiAgents'] as $model) {
+        foreach (['noindex', 'robotsExtra', 'aiAgents'] as $model) {
             $this->assertStringContainsString("wire:model=\"$model\"", $html);
         }
         $this->assertSame(1, substr_count($html, 'data-save-bar'));

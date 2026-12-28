@@ -1702,5 +1702,8 @@
     "telegram.change_phone": "修改",
     "telegram.mismatch": "机器人中发送的号码（:phone）不一致。请更正个人资料中的号码，然后在机器人中再次点击按钮。",
     "telegram.skip": "稍后",
-    "telegram.start_work": "开始使用"
+    "telegram.start_work": "开始使用",
+    "seo_admin.codes_env_hint": "代码仅在 .env 文件中修改，之后在服务器上运行：php artisan config:cache。",
+    "seo_admin.code_missing": "未设置",
+    "seo_admin.code_invalid": "格式不正确，不会在网站上输出"
 }

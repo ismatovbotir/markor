@@ -35,7 +35,7 @@ class ChinaLandingTest extends TestCase
 
     public function test_baidu_verification_tag(): void
     {
-        Setting::put(['seo.baidu' => 'codeva-AbCd1234']);
+        config(['seo.codes.baidu' => 'codeva-AbCd1234']);
         $this->get('/uzbekistan-marking')->assertSee('<meta name="baidu-site-verification" content="codeva-AbCd1234">', false);
     }
 

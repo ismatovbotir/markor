@@ -1702,5 +1702,8 @@
     "telegram.change_phone": "Изменить",
     "telegram.mismatch": "Номер, отправленный в боте (:phone), не совпал. Исправьте номер в профиле и снова нажмите кнопку в боте.",
     "telegram.skip": "Позже",
-    "telegram.start_work": "Начать работу"
+    "telegram.start_work": "Начать работу",
+    "seo_admin.codes_env_hint": "Коды меняются только в файле .env, затем на сервере: php artisan config:cache.",
+    "seo_admin.code_missing": "Не задан",
+    "seo_admin.code_invalid": "Неверный формат — на сайт не выводится"
 }

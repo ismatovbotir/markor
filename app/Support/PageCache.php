@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
  *    so forms on the cached page (order requests) keep working;
  *  - any change of settings, SEO texts, Marketplace items or label templates clears it at once
  *    (bump()), so an edit never waits 6 hours;
+ *  - a changed verification / analytics code in .env starts a new cache key too;
  *  - a deploy that changes the page templates, translations or built CSS starts a new cache key (codeVersion()).
  */
 class PageCache
@@ -28,7 +29,8 @@ class PageCache
     public static function remember(string $page, \Closure $render): array
     {
         // the scheme is in the key: a page rendered for an http request must never be served on https (blocked CSS/JS)
-        $key = 'page.' . $page . '.' . app()->getLocale() . '.' . request()->getScheme() . '.v' . self::version() . '.' . self::codeVersion();
+        $key = 'page.' . $page . '.' . app()->getLocale() . '.' . request()->getScheme() . '.v' . self::version() . '.' . self::codeVersion()
+            . '.' . substr(md5(json_encode(config('seo.codes'))), 0, 8);
         $hit = Cache::has($key);
         $html = $hit ? Cache::get($key) : null;
 

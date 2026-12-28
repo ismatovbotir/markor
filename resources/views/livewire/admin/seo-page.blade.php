@@ -2,12 +2,12 @@
     use App\Http\Controllers\Guest\HomeController;
     use App\Support\Seo;
     $engines = [
-        'google'  => ['Google Search Console', 'abc123…', 'seo_admin.google_hint'],
-        'yandex'  => ['Yandex Webmaster', '1a2b3c4d5e6f7a8b', 'seo_admin.yandex_hint'],
-        'bing'    => ['Bing Webmaster', 'A1B2C3D4E5F6…', 'seo_admin.bing_hint'],
-        'baidu'   => ['Baidu 站长平台 (Baidu Webmaster)', 'codeva-AbCd1234', 'seo_admin.baidu_hint'],
-        'ga4'     => ['Google Analytics 4', 'G-XXXXXXXXXX', 'seo_admin.ga4_hint'],
-        'metrika' => ['Yandex Metrika', '12345678', 'seo_admin.metrika_hint'],
+        'google'  => ['Google Search Console', 'seo_admin.google_hint'],
+        'yandex'  => ['Yandex Webmaster', 'seo_admin.yandex_hint'],
+        'bing'    => ['Bing Webmaster', 'seo_admin.bing_hint'],
+        'baidu'   => ['Baidu 站长平台 (Baidu Webmaster)', 'seo_admin.baidu_hint'],
+        'ga4'     => ['Google Analytics 4', 'seo_admin.ga4_hint'],
+        'metrika' => ['Yandex Metrika', 'seo_admin.metrika_hint'],
     ];
 @endphp
 {{-- seoTab: which block of the page is open (all three stay in the page and are saved by the one Save); openPage: the unfolded page row --}}
@@ -73,14 +73,22 @@
             </ul>
         </div>
 
-        {{-- 2. Search engines and statistics --}}
+        {{-- 2. Search engines and statistics: read-only, the codes live in .env --}}
         <div x-show="seoTab === 'engines'" x-cloak data-collapsible x-on:open-section="seoTab = 'engines'">
-            <x-admin.section :title="__('seo_admin.engines')" shared class="!border-t-0">
-                <div class="grid sm:grid-cols-2 gap-x-4 gap-y-5">
-                    @foreach($engines as $key => [$label, $placeholder, $hint])
-                        <x-admin.field name="codes.{{ $key }}" :label="$label" :placeholder="$placeholder" :hint="__($hint)" />
+            <x-admin.section :title="__('seo_admin.engines')" :hint="__('seo_admin.codes_env_hint')" shared class="!border-t-0">
+                <dl class="divide-y divide-stone-200 border border-stone-200 rounded-lg">
+                    @foreach($engines as $key => [$label, $hint])
+                        @php $code = Seo::code($key); $wrong = !$code && filled(config("seo.codes.$key")); @endphp
+                        <div class="px-4 py-3 sm:flex items-start gap-4" data-seo-code="{{ $key }}">
+                            <dt class="sm:w-1/2 min-w-0">
+                                <span class="block text-sm font-medium text-stone-900">{{ $label }}</span>
+                                <span class="block text-xs font-mono text-stone-500 break-all">{{ Seo::CODES[$key][0] }}</span>
+                                <span class="block text-xs text-stone-500 mt-0.5">{{ __($hint) }}</span>
+                            </dt>
+                            <dd class="flex-1 min-w-0 mt-1 sm:mt-0 text-sm break-all {{ $code ? 'font-mono text-stone-900' : ($wrong ? 'text-rose-700' : 'text-stone-500') }}">{{ $code ?? __($wrong ? 'seo_admin.code_invalid' : 'seo_admin.code_missing') }}</dd>
+                        </div>
                     @endforeach
-                </div>
+                </dl>
             </x-admin.section>
         </div>
 

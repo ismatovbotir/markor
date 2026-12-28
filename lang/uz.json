@@ -1702,5 +1702,8 @@
     "telegram.change_phone": "O'zgartirish",
     "telegram.mismatch": "Botda yuborilgan raqam (:phone) mos kelmadi. Profildagi raqamni to'g'rilang va botda tugmani yana bosing.",
     "telegram.skip": "Keyinroq",
-    "telegram.start_work": "Ishni boshlash"
+    "telegram.start_work": "Ishni boshlash",
+    "seo_admin.codes_env_hint": "Kodlar faqat .env faylida o'zgartiriladi, keyin serverda: php artisan config:cache.",
+    "seo_admin.code_missing": "Kiritilmagan",
+    "seo_admin.code_invalid": "Format noto'g'ri — saytga qo'yilmaydi"
 }

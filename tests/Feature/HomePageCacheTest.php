@@ -36,6 +36,13 @@ class HomePageCacheTest extends TestCase
         $this->get('/?lang=ru')->assertHeader('X-Page-Cache', 'MISS')->assertSee('<html lang="ru">', false);
     }
 
+    public function test_a_new_code_in_env_refreshes_the_cache_at_once(): void
+    {
+        $this->get('/?lang=uz');
+        config(['seo.codes.google' => 'abcDEF123_googleCode']);
+        $this->get('/?lang=uz')->assertHeader('X-Page-Cache', 'MISS')->assertSee('abcDEF123_googleCode', false);
+    }
+
     public function test_changes_in_admin_refresh_the_cache_at_once(): void
     {
         $this->get('/?lang=uz');

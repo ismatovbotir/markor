@@ -7,13 +7,12 @@ use App\Domain\Settings\Setting;
 /**
  * SEO values edited by the super admin (Admin → SEO), stored in the settings table:
  *   seo.{page}.{field}.{locale}  — title / description override per public page and language
- *   seo.google | seo.yandex | seo.bing | seo.baidu — site verification codes (meta tags)
- *   seo.ga4 | seo.metrika          — Google Analytics 4 / Yandex Metrika counter ids
  *   seo.noindex                    — "1": hide the whole site from search engines
  *   seo.robots_extra               — extra lines appended to robots.txt
  *   seo.updated_at                 — last change, used as <lastmod> in the sitemap
  *   seo.ai_agents                  — all (default) / search (no model training) / none
  * Without an override the texts come from lang/*.json (seo.home.title …).
+ * Verification codes and analytics counters are not settings: they come from .env (config/seo.php), see code().
  */
 class Seo
 {
@@ -33,6 +32,24 @@ class Seo
         $value = Setting::all_()["seo.$key"] ?? null;
 
         return filled($value) ? $value : null;
+    }
+
+    /** Verification / analytics codes: .env name and format. The values are in config/seo.php. */
+    public const CODES = [
+        'google'  => ['GOOGLE_SITE_VERIFICATION', '/^[A-Za-z0-9_\-]{10,100}$/'],
+        'yandex'  => ['YANDEX_VERIFICATION', '/^[A-Za-z0-9]{8,40}$/'],
+        'bing'    => ['BING_SITE_VERIFICATION', '/^[A-Za-z0-9]{8,40}$/'],
+        'baidu'   => ['BAIDU_SITE_VERIFICATION', '/^[A-Za-z0-9\-]{6,40}$/'],
+        'ga4'     => ['GOOGLE_ANALYTICS_ID', '/^G-[A-Z0-9]{4,15}$/'],
+        'metrika' => ['YANDEX_METRICA_ID', '/^\d{5,12}$/'],
+    ];
+
+    /** A verification / analytics code from .env; null when it is empty or has a wrong format (nothing is rendered). */
+    public static function code(string $key): ?string
+    {
+        $value = trim((string) config("seo.codes.$key"));
+
+        return preg_match(self::CODES[$key][1], $value) ? $value : null;
     }
 
     /** Title / description of a public page in the current language. */
