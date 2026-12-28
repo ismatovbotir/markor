@@ -30,6 +30,10 @@ class LoginController extends Controller
             return back()->withErrors(['email' => __('auth.throttle', ['seconds' => \Illuminate\Support\Facades\RateLimiter::availableIn($key)])])->onlyInput('email');
         }
 
+        // the letter case of the email does not matter (phones capitalise the first letter)
+        $email = strtolower($credentials['email']);
+        $credentials['email'] = fn ($query) => $query->whereRaw('lower(email) = ?', [$email]);
+
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             \Illuminate\Support\Facades\RateLimiter::clear($key);
             $request->session()->regenerate();

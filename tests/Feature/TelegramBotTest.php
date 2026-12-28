@@ -7,6 +7,7 @@ use App\Domain\Marking\Models\ImportBatch;
 use App\Domain\Telegram\BotHandler;
 use App\Domain\Telegram\TelegramLink;
 use App\Http\Livewire\Account\TelegramConnect;
+use App\Http\Livewire\Account\TelegramSetup;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -121,7 +122,7 @@ class TelegramBotTest extends TestCase
         $this->assertTrue(\Illuminate\Support\Facades\Cache::lock(ImportBatch::nameLockKey($user->company_id, 'partiya.csv'), 1)->get(), 'lock released');
     }
 
-    // ---------- linking: Start → number → (profile phone: linked) / (else: 6-digit cabinet code) ----------
+    // ---------- linking: Start → number → matches the profile phone → linked (no codes) ----------
 
     public function test_start_asks_for_the_number_and_the_own_profile_phone_links_at_once(): void
     {
@@ -145,99 +146,98 @@ class TelegramBotTest extends TestCase
         $this->assertNull($user->fresh()->telegram_chat_id);
     }
 
-    public function test_unknown_number_asks_for_the_cabinet_code_which_links(): void
+    /** Opens the profile window and returns the token of its QR / link. */
+    private function openCabinet(User $user): string
     {
-        $user = $this->client('+998 90 111 22 33');
         $this->actingAs($user);
-        $cabinet = Livewire::test(TelegramConnect::class)->call('start');
-        $link = TelegramLink::sole();
-        $this->assertMatchesRegularExpression('/^\d{6}$/', $link->code);            // made on the server
-        $cabinet->assertSee($link->code)->assertDontSee('<img', false);              // no QR any more
+        $token = null;
+        Livewire::test(TelegramConnect::class)->call('start')
+            ->assertSeeHtml('data:image/png;base64,')
+            ->assertSeeHtml('target="_blank"')
+            ->assertSee('https://t.me/markor_bot?start=' . ($token = TelegramLink::where('user_id', $user->id)->latest('id')->value('token')));
 
-        $this->update(['contact' => ['phone_number' => '998901754001', 'user_id' => 555]]);
-        $this->assertStringContainsString('6-значный код', $this->lastText());
-        $this->assertNull($user->fresh()->telegram_chat_id);
-
-        $this->update(['text' => substr($link->code, 0, 3) . ' ' . substr($link->code, 3)]); // typed with a space
-        $this->assertSame('555', $user->fresh()->telegram_chat_id);
-        $this->assertSame(['linked', '+998901754001'], [$link->fresh()->status, $link->fresh()->shared_phone]);
-        $cabinet->call('tick')->assertSee(__('telegram.success'));
+        return $token;
     }
 
-    public function test_company_phone_or_a_number_of_several_accounts_needs_the_code(): void
+    public function test_cabinet_link_and_the_matching_phone_connect_without_a_code(): void
+    {
+        $user = $this->client('90 175 40 01');
+        $token = $this->openCabinet($user);
+
+        $this->update(['text' => '/start ' . $token]);
+        $this->assertTrue(end($this->sent)['reply_markup']['keyboard'][0][0]['request_contact']);
+        $this->assertNull($user->fresh()->telegram_chat_id, 'the link alone connects nothing');
+
+        $this->update(['contact' => ['phone_number' => '998901754001', 'user_id' => 555]]);
+        $this->assertSame('555', $user->fresh()->telegram_chat_id);
+        $this->assertSame('linked', TelegramLink::sole()->status);
+        Livewire::test(TelegramConnect::class)->set('open', true)->assertSee(__('telegram.connected'));
+    }
+
+    public function test_two_accounts_with_one_phone_the_link_says_which(): void
+    {
+        $first = $this->client('+998901754001');
+        $second = $this->client('+998901754001');
+
+        $this->update(['contact' => ['phone_number' => '998901754001', 'user_id' => 555]]); // without the link: unclear which one
+        $this->assertSame(0, User::whereNotNull('telegram_chat_id')->count());
+
+        $this->update(['text' => '/start ' . $this->openCabinet($second)]);
+        $this->update(['contact' => ['phone_number' => '998901754001', 'user_id' => 555]]);
+        $this->assertSame([null, '555'], [$first->fresh()->telegram_chat_id, $second->fresh()->telegram_chat_id]);
+    }
+
+    public function test_another_number_is_refused_shown_to_the_admin_and_works_after_correcting_the_profile(): void
+    {
+        $user = $this->client('+998 90 111 22 33');
+        $this->update(['text' => '/start ' . $this->openCabinet($user)]);
+        $this->update(['contact' => ['phone_number' => '998901754001', 'user_id' => 555]]);
+
+        $this->assertNull($user->fresh()->telegram_chat_id);
+        $this->assertStringContainsString('не совпадает', $this->lastText());
+        $this->assertTrue(end($this->sent)['reply_markup']['keyboard'][0][0]['request_contact'], 'the button stays');
+        $this->assertSame(['phone_mismatch', '+998901754001'], [TelegramLink::sole()->status, TelegramLink::sole()->shared_phone]);
+
+        $user->update(['phone' => '+998901754001']);
+        $this->update(['contact' => ['phone_number' => '998901754001', 'user_id' => 555]]);
+        $this->assertSame('555', $user->fresh()->telegram_chat_id);
+    }
+
+    public function test_expired_or_foreign_tokens_and_digits_connect_nothing(): void
+    {
+        $user = $this->client('+998 90 111 22 33');
+        $token = $this->openCabinet($user);
+        $this->travel(TelegramLink::TTL_MINUTES + 1)->minutes();
+        $this->update(['text' => '/start ' . $token]);
+        $this->update(['text' => '/start ' . str_repeat('x', 32)]);
+        $this->update(['text' => '123456']);
+        $this->assertSame('pending', TelegramLink::sole()->status);
+        $this->assertNull($user->fresh()->telegram_chat_id);
+    }
+
+    public function test_company_phone_is_not_the_users_phone(): void
     {
         $user = $this->client('+998 90 111 22 33');
         $user->company->update(['phone' => '+998901754001']);
         $this->update(['contact' => ['phone_number' => '998901754001', 'user_id' => 555]]);
         $this->assertNull($user->fresh()->telegram_chat_id);
-
-        $this->client('+998901112233'); // a second account with the same phone
-        $this->update(['contact' => ['phone_number' => '998901112233', 'user_id' => 555]]);
-        $this->assertNull($user->fresh()->telegram_chat_id);
-        $this->assertStringContainsString('6-значный код', $this->lastText());
     }
 
-    public function test_code_lives_30_seconds_then_a_new_one_and_the_old_one_works_a_moment_longer(): void
+    public function test_last_registration_step_shows_the_qr_and_link_and_then_success(): void
     {
-        $user = $this->client();
+        $user = $this->client('+998901754001');
         $this->actingAs($user);
-        $cabinet = Livewire::test(TelegramConnect::class)->call('start');
-        $old = TelegramLink::sole()->code;
+        $page = Livewire::test(TelegramSetup::class)->assertSeeHtml('data:image/png;base64,')->assertSee(__('telegram.skip'));
+        $token = TelegramLink::sole()->token;
+        $page->assertSeeHtml('href="https://t.me/markor_bot?start=' . $token . '" target="_blank"');
+        Livewire::test(TelegramSetup::class);
+        $this->assertSame($token, TelegramLink::sole()->token, 'a reload keeps the same QR');
 
-        $cabinet->call('tick');
-        $this->assertSame($old, TelegramLink::sole()->code);                         // still valid
+        $this->update(['text' => '/start ' . $token]);
+        $this->update(['contact' => ['phone_number' => '998901754001', 'user_id' => 555]]);
+        $page->call('$refresh')->assertSee(__('telegram.success'))->assertSee(__('telegram.start_work'));
 
-        $this->travel(31)->seconds();
-        $cabinet->call('tick');
-        $new = TelegramLink::sole()->code;
-        $this->assertNotSame($old, $new);
-        $cabinet->assertSee($new);
-
-        $this->travel(20)->seconds();                                                 // the old code's grace is over
-        $this->update(['text' => $old === $new ? '000000' : $old]);
-        $this->assertNull($user->fresh()->telegram_chat_id);
-
-        $cabinet->call('tick');                                                       // ran out again → renewed
-        $this->update(['text' => TelegramLink::sole()->code]);
-        $this->assertSame('555', $user->fresh()->telegram_chat_id);
-    }
-
-    public function test_a_code_typed_just_as_it_changes_is_accepted(): void
-    {
-        $user = $this->client();
-        $this->actingAs($user);
-        $cabinet = Livewire::test(TelegramConnect::class)->call('start');
-        $old = TelegramLink::sole()->code;
-        $this->travel(31)->seconds();
-        $cabinet->call('tick');
-
-        $this->update(['text' => $old]);
-        $this->assertSame('555', $user->fresh()->telegram_chat_id);
-    }
-
-    public function test_the_window_stops_making_codes_after_ten_minutes(): void
-    {
-        $this->actingAs($this->client());
-        $cabinet = Livewire::test(TelegramConnect::class)->call('start');
-        $this->travel(TelegramConnect::WINDOW * 60 + 31)->seconds();
-        $cabinet->call('tick')->assertSee(__('telegram.new_code'));
-        $this->assertSame(['expired', null], [TelegramLink::sole()->status, TelegramLink::sole()->code]);
-    }
-
-    public function test_five_wrong_codes_pause_the_chat(): void
-    {
-        $user = $this->client();
-        $this->actingAs($user);
-        Livewire::test(TelegramConnect::class)->call('start');
-        $right = TelegramLink::sole()->code;
-        $wrong = $right === '123456' ? '654321' : '123456';
-
-        foreach (range(1, BotHandler::CODE_TRIES) as $i) {
-            $this->update(['text' => $wrong]);
-        }
-        $this->update(['text' => $right]);                                            // even the right code waits now
-        $this->assertNull($user->fresh()->telegram_chat_id);
-        $this->assertStringContainsString('10 мин', $this->lastText());
+        $this->actingAs($user->fresh())->get(route('telegram.setup'))->assertRedirect(route('import-batches.index')); // already connected
     }
 
     // ---------- super admin: connect an old unmatched attempt by hand ----------
@@ -279,7 +279,7 @@ class TelegramBotTest extends TestCase
         $this->assertNull($user->fresh()->telegram_chat_id);
     }
 
-    public function test_the_ad_in_the_code_window_has_a_fixed_height_and_stays_while_the_code_refreshes(): void
+    public function test_the_ad_in_the_link_window_has_a_fixed_height_and_stays_while_the_window_refreshes(): void
     {
         $category = \App\Domain\Offers\Models\OfferCategory::create(['slug' => 'printers-t', 'name_uz' => 'Printerlar', 'is_active' => true]);
         \App\Domain\Offers\Models\Offer::create(['offer_category_id' => $category->id, 'slug' => 'xp-t', 'category' => 'printers-t',
@@ -287,7 +287,7 @@ class TelegramBotTest extends TestCase
         $this->actingAs($this->client());
 
         Livewire::test(TelegramConnect::class)->call('start')
-            ->assertSeeHtml('wire:ignore class="mb-5 h-24 overflow-hidden')   // fixed height, not redrawn by the 1 s refresh
+            ->assertSeeHtml('wire:ignore class="mb-5 h-24 overflow-hidden')   // fixed height, not redrawn by the refresh
             ->assertSee('Xprinter XP-365B');
     }
 }

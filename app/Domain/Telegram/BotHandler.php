@@ -8,24 +8,20 @@ use App\Domain\Printing\Models\LabelTemplate;
 use App\Jobs\SendBatchPdfToTelegram;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
  * Handles one Telegram update.
- *   linking         → /start → the bot asks for the phone (button). The client's own profile phone, of exactly
- *                     one active account → linked at once. Otherwise → the bot asks for the 6-digit code from
- *                     the cabinet (made on the server, lives 30 s, then a new one; shown only in the logged-in
- *                     cabinet). The code works at any moment. 5 wrong codes per chat → 10 minutes' pause.
+ *   linking         → the cabinet shows a QR / link with a one-time token → /start <token> → the bot asks for the
+ *                     phone (button) → it matches the phone of that account → linked. No codes to type.
+ *                     Without a token (the bot found by name) the number must belong to exactly one active account.
+ *                     No match → the client corrects the phone in the profile and sends the number again;
+ *                     attempts with a token are kept for the super admin (Admin → Telegram → unmatched).
  *   linked users    → send a CSV (queued like a web upload), /status, PDF buttons, /help.
  * Messages use the language set in the client's cabinet.
  */
 class BotHandler
 {
-    /** Wrong codes a chat may type before a pause, and the pause (seconds). */
-    public const CODE_TRIES = 5;
-    public const CODE_PAUSE = 600;
-
     /** Language of a chat not linked yet: the Telegram app language when it is one of ours. */
     private ?string $guestLocale = null;
 
@@ -49,15 +45,16 @@ class BotHandler
         $this->guestLocale = in_array($lang, ['uz', 'ru', 'zh'], true) ? $lang : null;
         $user = User::where('telegram_chat_id', $chatId)->where('is_active', true)->first();
 
-        // a 6-digit code from the cabinet (spaces / dashes allowed: "123 456")
-        $digits = preg_replace('/[\s\-]/u', '', $text);
-        if (preg_match('/^\d{6}$/', $digits)) {
-            $this->code($chatId, $digits, $message['from'] ?? [], $user);
+        if (preg_match('/^\/start\s+([A-Za-z0-9]{32})$/', $text, $m) && ($link = TelegramLink::findByToken($m[1])) && $link->user_id !== $user?->id) {
+            $this->started($chatId, $link, $message['from'] ?? []);
             return;
         }
-        if (!$user && (str_starts_with($text, '/start') || isset($message['contact']))) {
-            isset($message['contact']) ? $this->contact($chatId, $message) : $this->askPhone($chatId);
-            return;
+        if (isset($message['contact'])) {
+            $link = TelegramLink::openForChat($chatId);
+            if ($link || !$user) {
+                $this->contact($chatId, $message, $link);
+                return;
+            }
         }
         if (!$user) {
             $this->askPhone($chatId);
@@ -75,75 +72,72 @@ class BotHandler
 
     // ---------- linking ----------
 
-    private function askPhone(string $chatId): void
+    /** The bot was opened from the cabinet QR / link: remember which account it is for and ask for the phone. */
+    private function started(string $chatId, TelegramLink $link, array $from): void
     {
-        $this->api->sendMessage($chatId, $this->t(null, 'bot.share_phone'), [
-            'keyboard'          => [[['text' => $this->t(null, 'bot.share_phone_button'), 'request_contact' => true]]],
+        // one open attempt per chat: the last QR scanned wins
+        TelegramLink::where('chat_id', $chatId)->where('id', '!=', $link->id)->where('status', 'started')->update(['status' => 'expired']);
+        $link->update(['status' => 'started', 'chat_id' => $chatId, 'shared_phone' => null] + $this->sender($from));
+        $this->askPhone($chatId, $link->user);
+    }
+
+    private function askPhone(string $chatId, ?User $user = null, string $key = 'bot.share_phone', array $replace = []): void
+    {
+        $this->api->sendMessage($chatId, $this->t($user, $key, $replace), [
+            'keyboard'          => [[['text' => $this->t($user, 'bot.share_phone_button'), 'request_contact' => true]]],
             'resize_keyboard'   => true,
             'one_time_keyboard' => true,
         ]);
     }
 
-    /** The client's own number: their profile phone of exactly one active account → linked; else → the code. */
-    private function contact(string $chatId, array $message): void
+    /** The client's own number: the phone of the account the link was opened for (or of the only account with it) → linked. */
+    private function contact(string $chatId, array $message, ?TelegramLink $link): void
     {
-        if (($message['contact']['user_id'] ?? null) !== ($message['from']['id'] ?? false)) {
-            $this->say($chatId, null, 'bot.own_phone_only');
+        $from = $message['from'] ?? [];
+        if (($message['contact']['user_id'] ?? null) !== ($from['id'] ?? false)) {
+            $this->say($chatId, $link?->user, 'bot.own_phone_only');
             return;
         }
 
         $phone = '+' . ltrim((string) ($message['contact']['phone_number'] ?? ''), '+');
-        Cache::put('tg-phone:' . $chatId, $phone, now()->addHour()); // shown to the super admin if the code links later
+        if ($link) {
+            $user = TelegramLink::samePhone($link->user->phone, $phone) ? $link->user : null;
+        } else {
+            $users = User::where('is_active', true)->where('role', '!=', 'admin')->whereNotNull('phone')->get(['id', 'phone'])
+                ->filter(fn (User $u) => TelegramLink::samePhone($u->phone, $phone));
+            $user = $users->count() === 1 ? User::find($users->first()->id) : null;
+        }
 
-        $suffix = substr(preg_replace('/\D/', '', $phone), -9);
-        $users = strlen($suffix) === 9
-            ? User::where('is_active', true)->where('role', '!=', 'admin')->whereNotNull('phone')->get(['id', 'phone'])
-                ->filter(fn (User $u) => TelegramLink::samePhone($u->phone, $phone))
-            : collect();
-
-        if ($users->count() !== 1) {
-            $this->say($chatId, null, 'bot.enter_cabinet_code', [], removeKeyboard: true);
+        if (!$user) {
+            $link?->update(['status' => 'phone_mismatch', 'shared_phone' => $phone]);
+            // the button stays: after correcting the profile the client only presses it again
+            $this->askPhone($chatId, $link?->user, 'bot.phone_mismatch', ['phone' => e($phone), 'url' => route('profile')]);
             return;
         }
 
-        $this->linkChat($chatId, User::find($users->first()->id), $message['from'] ?? [], $phone, 'linked');
-    }
-
-    private function code(string $chatId, string $code, array $from, ?User $current): void
-    {
-        $key = 'tg-code:' . $chatId;
-        if (RateLimiter::tooManyAttempts($key, self::CODE_TRIES)) {
-            $this->say($chatId, $current, 'bot.too_many_attempts', ['min' => (int) ceil(RateLimiter::availableIn($key) / 60)]);
-            return;
-        }
-
-        $link = TelegramLink::findByCode($code);
-        if (!$link || !$link->user?->is_active) {
-            RateLimiter::hit($key, self::CODE_PAUSE);
-            $this->say($chatId, $current, $current ? 'bot.wrong_code_linked' : 'bot.wrong_code');
-            return;
-        }
-        RateLimiter::clear($key);
-
-        $this->linkChat($chatId, $link->user, $from, Cache::get('tg-phone:' . $chatId), 'linked', $link);
+        $this->linkChat($chatId, $user, $from, $phone, $link);
     }
 
     /** Links the chat to the account (one chat per account and one account per chat) and says so. */
-    private function linkChat(string $chatId, User $user, array $from, ?string $phone, string $status, ?TelegramLink $link = null): void
+    private function linkChat(string $chatId, User $user, array $from, string $phone, ?TelegramLink $link): void
     {
         User::where('telegram_chat_id', $chatId)->where('id', '!=', $user->id)->update(['telegram_chat_id' => null]);
         $user->update(['telegram_chat_id' => $chatId]);
         // the attempt stays as history for the super admin (Admin → Telegram)
-        $values = [
-            'status' => $status, 'code' => null, 'chat_id' => $chatId, 'shared_phone' => $phone,
-            'tg_username' => $from['username'] ?? null,
-            'tg_name' => trim(($from['first_name'] ?? '') . ' ' . ($from['last_name'] ?? '')) ?: null,
-        ];
+        $values = ['status' => 'linked', 'chat_id' => $chatId, 'shared_phone' => $phone] + $this->sender($from);
         $link ? $link->update($values) : TelegramLink::create($values + ['user_id' => $user->id, 'token' => Str::random(32), 'expires_at' => now()]);
-        Cache::forget('tg-phone:' . $chatId);
 
         $this->say($chatId, $user, 'bot.linked', ['name' => e($user->name)], removeKeyboard: true);
         $this->say($chatId, $user, 'bot.instructions', ['name' => e($user->name)]);
+    }
+
+    /** Who wrote to the bot, for the super admin's list. */
+    private function sender(array $from): array
+    {
+        return [
+            'tg_username' => $from['username'] ?? null,
+            'tg_name'     => trim(($from['first_name'] ?? '') . ' ' . ($from['last_name'] ?? '')) ?: null,
+        ];
     }
 
     // ---------- working with batches ----------

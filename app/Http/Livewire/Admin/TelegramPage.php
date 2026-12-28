@@ -24,7 +24,7 @@ class TelegramPage extends Component
 
     public function updatingTab(): void { $this->resetPage(); }
 
-    /** Links an unmatched attempt by hand: the same result as a correct code in the bot (status admin_linked). */
+    /** Links an unmatched attempt by hand: the same result as a matching phone in the bot (status admin_linked). */
     public function link(int $linkId, AdminLinker $linker): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);

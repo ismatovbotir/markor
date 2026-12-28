@@ -254,7 +254,7 @@ Skaner yoki printer bo'yicha savol bo'lsa, yozing: {{TELEFON}}
 
 Asl Belgisi kodlari etiketkasini endi Telegramdan ham olish mumkin.
 
-1. Markor dagi Asl Belgisi bo'limida botni ulaysiz: QR kod, telefon raqam va 6 xonali kod.
+1. Markor dagi Asl Belgisi bo'limida botni ulaysiz: QR kodni skanerlaysiz va telefon raqamingizni yuborasiz.
 2. Operatordan olingan CSV faylni botga yuborasiz.
 3. Bot yuklash holatini yozadi va tayyor PDF ni shu yerga yuboradi.
 
@@ -267,7 +267,7 @@ Savollar: {{TELEFON}}
 
 PDF с этикетками кодов Asl Belgisi теперь можно получать прямо в Telegram.
 
-1. В разделе Asl Belgisi в Markor подключаете бота: QR-код, номер телефона и 6-значный код.
+1. В разделе Asl Belgisi в Markor подключаете бота: сканируете QR-код и отправляете номер телефона.
 2. Отправляете боту CSV от оператора.
 3. Бот сообщает статус загрузки и присылает готовый PDF.
 

@@ -33,7 +33,7 @@ class ProfilePage extends Component
         $data = $this->validate([
             'locale' => 'required|in:' . implode(',', array_keys(SetLocale::LOCALES)),
             'name'   => 'required|string|max:255',
-            'phone'  => ['nullable', 'string', 'max:30', 'regex:/^\+?[\d\s\-()]{7,}$/'],
+            'phone'  => ['nullable', 'string', 'max:30', 'regex:' . \App\Models\User::PHONE_REGEX],
         ]);
 
         $changedLanguage = $data['locale'] !== auth()->user()->locale;

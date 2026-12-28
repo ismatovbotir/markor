@@ -1,5 +1,5 @@
 {{-- A random product of ours, for client and visitor modals. Picked when the modal opens; fixed height and
-     wire:ignore, so a modal that refreshes itself (Telegram code every second) never moves its content. --}}
+     wire:ignore, so a modal that refreshes itself (Telegram linking) never moves its content. --}}
 @php
     $promoItems = once(fn () => \App\Domain\Offers\Models\Offer::active()->orderBy('sort_order')->get());
     $promo = $promoItems->shuffle()->first();

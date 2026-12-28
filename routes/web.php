@@ -106,6 +106,8 @@ Route::middleware('auth')->prefix('aslbelgi')->group(function () {
 
 Route::middleware(['auth', 'company'])->prefix('aslbelgi')->group(function () {
     Route::get('/', ImportBatchIndex::class)->middleware('client.only:admin.clients')->name('import-batches.index');
+    // last step of the registration: QR / link of the Telegram bot
+    Route::get('/telegram', \App\Http\Livewire\Account\TelegramSetup::class)->middleware('client.only:admin.clients')->name('telegram.setup');
     Route::get('/imports/{batch}/labels.pdf', [LabelPdfController::class, 'batch'])->name('import-batches.labels');
     Route::get('/imports/{batch}/parts', [LabelPdfController::class, 'parts'])->name('import-batches.parts');
     Route::get('/imports/{batch}/print', [LabelPdfController::class, 'print'])->name('import-batches.print');

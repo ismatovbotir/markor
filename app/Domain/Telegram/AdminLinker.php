@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The super admin connects a client to the bot by hand (Admin → Telegram "Connect"). Only an attempt that came from the client's own cabinet QR and failed on the
- * phone (phone_mismatch) is linked: the same result as a correct code — status admin_linked, audit, a message.
+ * phone (phone_mismatch) is linked: the same result as a matching phone — status admin_linked, audit, a message.
  */
 class AdminLinker
 {
@@ -25,7 +25,7 @@ class AdminLinker
             // one chat per account and one account per chat (as in the bot)
             User::where('telegram_chat_id', $link->chat_id)->where('id', '!=', $user->id)->update(['telegram_chat_id' => null]);
             $user->update(['telegram_chat_id' => $link->chat_id]);
-            $link->update(['status' => 'admin_linked', 'code' => null]);
+            $link->update(['status' => 'admin_linked']);
             AuditLog::record('telegram.admin_linked', 'user', $user->id, [
                 'link_id' => $link->id, 'shared_phone' => $link->shared_phone, 'cabinet_phone' => $user->phone,
                 'tg_username' => $link->tg_username, 'reason' => $reason,

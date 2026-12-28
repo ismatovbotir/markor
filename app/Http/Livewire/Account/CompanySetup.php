@@ -19,6 +19,7 @@ class CompanySetup extends Component
     #[\Livewire\Attributes\Locked] public ?string $lookupMessage = null; // set only by lookup(), never from the browser
     public bool $lookedUp = false;
     #[\Livewire\Attributes\Locked] public ?array $lookupData = null;
+    #[\Livewire\Attributes\Locked] public ?string $checkedTin = null; // the number the lookup result belongs to
 
     public const FIELDS = ['name', 'legal_address', 'director', 'phone', 'email', 'vat_code'];
 
@@ -28,6 +29,9 @@ class CompanySetup extends Component
         $this->tin = (string) ($existing->tin ?? '');
         $this->company = $existing ? $existing->only(self::FIELDS) : array_fill_keys(self::FIELDS, '');
         $this->lookedUp = (bool) $existing;
+        if (!$existing) {
+            $this->company['name'] = (string) session('register_company'); // typed on the sign-up form
+        }
     }
 
     public function lookup(CompanyLookup $lookup): void
@@ -40,6 +44,11 @@ class CompanySetup extends Component
             return;
         }
 
+        if ($this->lookupMessage === 'found') { // another number: drop the previous company's details
+            $this->company = array_fill_keys(self::FIELDS, '');
+        }
+        $this->lookupData = null;
+        $this->checkedTin = $this->tin;
         $this->lookedUp = true;
         $found = $lookup->find($this->tin);
         if ($found) {
@@ -61,6 +70,11 @@ class CompanySetup extends Component
         $editing = (bool) $user->company;
         if (!$editing) {
             $this->tin = preg_replace('/\D/', '', $this->tin);
+            // Enter in the number field, or the number changed after the check: check it first, then the client saves
+            if ($this->tin !== $this->checkedTin) {
+                $this->lookup($lookup);
+                return;
+            }
         }
 
         $this->validate(array_merge($editing ? [] : ['tin' => $this->tinRules()], [
@@ -88,8 +102,9 @@ class CompanySetup extends Component
         $user->update(['company_id' => $company->id, 'company_role' => 'owner']);
         app(\App\Domain\Telegram\Notifier::class)->companyRegistered($company, $user); // Telegram alert to the super admin
 
-        session()->flash('company_created', true);
-        $this->redirectRoute('import-batches.index');
+        session()->forget('register_company');
+        // last step: connect the Telegram bot (skipped while the bot is not set up)
+        $this->redirectRoute(\App\Domain\Telegram\TelegramLink::botReady() ? 'telegram.setup' : 'import-batches.index');
     }
 
     private function tinRules(): array

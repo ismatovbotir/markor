@@ -4,7 +4,7 @@ namespace App\Domain\Telegram;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 class TelegramLink extends Model
 {
@@ -20,37 +20,53 @@ class TelegramLink extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** Seconds a cabinet code lives, and how long a just-replaced code is still accepted (typing while it changes). */
-    public const CODE_TTL = 30;
-    public const CODE_GRACE = 15;
+    /** Minutes a cabinet QR / link works; opening the cabinet page again extends it. */
+    public const TTL_MINUTES = 60;
+    /** An attempt the client can still finish (after a mismatch: correct the phone and send the number again). */
+    public const OPEN = ['pending', 'started', 'phone_mismatch'];
 
-    /** The open cabinet link with this code (the current one, or the one replaced a moment ago). */
-    public static function findByCode(string $code): ?self
+    /** The user's open attempt, or a new one: the QR stays the same while the page is reloaded. */
+    public static function openFor(User $user): self
     {
-        $link = static::with('user')->where('status', 'pending')->where('code', $code)->where('expires_at', '>', now())->first();
-        if (!$link && ($id = Cache::get('tg-prev-code:' . $code))) {
-            $link = static::with('user')->where('status', 'pending')->find($id);
-        }
+        $link = static::open()->where('user_id', $user->id)->latest('id')->first()
+            ?? new static(['user_id' => $user->id, 'token' => Str::random(32), 'status' => 'pending']);
+        $link->fill(['expires_at' => now()->addMinutes(self::TTL_MINUTES)])->save();
 
         return $link;
     }
 
-    /** A new 6-digit code for the cabinet: random on the server, not used by any other open code. */
-    public function renewCode(): void
+    /** The open attempt behind a /start token. */
+    public static function findByToken(string $token): ?self
     {
-        if ($this->code) {
-            Cache::put('tg-prev-code:' . $this->code, $this->id, now()->addSeconds(self::CODE_GRACE));
-        }
-        do {
-            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        } while (static::where('status', 'pending')->where('code', $code)->exists() || Cache::has('tg-prev-code:' . $code));
-
-        $this->update(['code' => $code, 'expires_at' => now()->addSeconds(self::CODE_TTL)]);
+        return static::open()->where('token', $token)->first();
     }
 
-    public function isOpen(): bool
+    /** The open attempt this chat started from a cabinet QR / link. */
+    public static function openForChat(string $chatId): ?self
     {
-        return $this->expires_at->isFuture() && in_array($this->status, ['pending', 'started', 'phone_ok'], true);
+        return static::open()->where('chat_id', $chatId)->latest('updated_at')->first();
+    }
+
+    public function scopeOpen($query)
+    {
+        return $query->with('user')->whereIn('status', self::OPEN)->where('expires_at', '>', now())
+            ->whereHas('user', fn ($q) => $q->where('is_active', true)->where('role', '!=', 'admin'));
+    }
+
+    /** Address of the bot that opens it for this attempt; null while the bot is not set up. */
+    public function url(): ?string
+    {
+        return self::botReady() ? 'https://t.me/' . config('contact.telegram_bot') . '?start=' . $this->token : null;
+    }
+
+    public static function botReady(): bool
+    {
+        return filled(config('contact.telegram_bot')) && filled(config('telegram.token'));
+    }
+
+    public function isLinked(): bool
+    {
+        return in_array($this->status, ['linked', 'admin_linked'], true);
     }
 
     /** Phones are compared by their last 9 digits (Uzbek numbers with or without +998). */

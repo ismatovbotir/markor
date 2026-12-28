@@ -16,6 +16,9 @@ class User extends Authenticatable implements Auditable
     use HasFactory, Notifiable, SoftDeletes, HasRoles;
     use \OwenIt\Auditing\Auditable;
 
+    /** A phone with 9–15 digits; spaces, dashes and brackets allowed. */
+    public const PHONE_REGEX = '/^\+?(?:[\s\-()]*\d){9,15}[\s\-()]*$/';
+
     protected $fillable = [
         'company_id', 'company_role', 'name', 'email', 'password',
         'role', 'locale', 'qr_token',
